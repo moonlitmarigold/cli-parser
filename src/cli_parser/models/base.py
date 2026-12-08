@@ -1,0 +1,79 @@
+from dataclasses import dataclass, fields
+from pydantic import BaseModel
+from typing import ClassVar
+from wide_events import log_event, LogContext
+
+@dataclass(frozen=True)
+class SingleArg:
+
+    short:str
+    long:str
+
+    @classmethod
+    @log_event
+    def parse_from_command(cls, commands: list, pointer: int = 0):
+        pass
+
+@dataclass(frozen=True)
+class Flag(SingleArg):
+
+    @classmethod
+    @log_event
+    def parse_from_command(cls, commands: list, pointer: int = 0):
+        pass
+
+
+@dataclass(frozen=True)
+class Positional:
+
+    @classmethod
+    @log_event
+    def parse_from_command(cls, commands: list, pointer: int = 0):
+        return commands[pointer], pointer + 1
+
+
+class BaseParseModel(BaseModel):
+
+    # FORM of input value:
+    # name of variable: is the name it will be given to the underlying class
+    # value: How the value is treated -> BaseModel, [Multi/Single]Arg
+    # -> Annotated[ type, class ] to use correctly
+
+    @staticmethod
+    def return_cur_commands(commands, pointer):
+
+        return commands[pointer:]
+
+    @classmethod
+    def parse_from_new_line(cls, line:str):
+        return cls.parse_from_command(line.split(" "))[0]
+
+    @classmethod
+    @log_event
+    def parse_from_command(cls, commands:list, pointer:int=0):
+
+        LogContext.set(commands=cls.return_cur_commands(commands, pointer))
+        LogContext.set(pointer=pointer)
+
+        _kwargs = {}
+        for name, info in cls.model_fields.items():
+
+            parser = cls.return_field_type(info)
+            instance, pointer = parser.parse_from_command(commands, pointer)
+            # TODO: Add Error for too high pointer: Not enough args
+            # TODO: Add Error for too low args: Too many args
+
+            _kwargs[name] = instance
+        return cls.model_validate(_kwargs), pointer
+
+    @staticmethod
+    def return_field_type(info):
+        sub = info.annotation
+        if isinstance(sub, type) and issubclass(sub, BaseParseModel):
+            return sub  # nested model parses itself
+        else:
+            return next(m for m in info.metadata if hasattr(m, "parse_from_command"))
+
+    def on_parse(self):
+        pass
+
