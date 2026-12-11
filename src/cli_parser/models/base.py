@@ -2,34 +2,27 @@ from dataclasses import dataclass, fields
 from pydantic import BaseModel
 from typing import ClassVar
 from wide_events import log_event, LogContext
+from .errors import NotEnoughArgs
 
 @dataclass(frozen=True)
-class SingleArg:
+class BaseArg:
 
-    short:str
-    long:str
-
-    @classmethod
-    @log_event
-    def parse_from_command(cls, commands: list, pointer: int = 0):
-        pass
-
-@dataclass(frozen=True)
-class Flag(SingleArg):
-
-    @classmethod
-    @log_event
-    def parse_from_command(cls, commands: list, pointer: int = 0):
-        pass
-
-
-@dataclass(frozen=True)
-class Positional:
-
-    @classmethod
-    @log_event
-    def parse_from_command(cls, commands: list, pointer: int = 0):
+    @staticmethod
+    def get_next_command(commands: list, pointer: int = 0):
+        if pointer > len(commands) - 1:
+            return None, pointer
         return commands[pointer], pointer + 1
+
+    @staticmethod
+    def get_next_or_error(commands: list, pointer: int = 0):
+        _next, pointer = BaseArg.get_next_command(commands, pointer)
+        if _next is None:
+            raise NotEnoughArgs(commands, pointer)
+        return _next, pointer
+
+    @log_event
+    def parse_from_command(self, commands: list, pointer: int = 0):
+        raise NotImplementedError()
 
 
 class BaseParseModel(BaseModel):
