@@ -1,6 +1,6 @@
 from dataclasses import dataclass, fields
 from pydantic import BaseModel
-from typing import ClassVar
+from typing import ClassVar, get_args
 from wide_events import log_event, LogContext
 from .errors import NotEnoughArgs
 
@@ -24,8 +24,8 @@ class BaseArg:
     def parse_from_command(self, commands: list, pointer: int = 0):
         raise NotImplementedError()
 
-    def return_help(self):
-        pass
+    def return_help(self, name: str) -> str:
+        raise NotImplementedError()
 
 
 class BaseParseModel(BaseModel):
@@ -70,16 +70,31 @@ class BaseParseModel(BaseModel):
         else:
             return next(m for m in info.metadata if hasattr(m, "parse_from_command"))
 
-    def return_help(self):
-        # For each argument:
-        # 1. expected type
-        # 2, Parse:
-        #   1. Again a base model with args; 2. Another Base Arg with the properties in one line
+    @classmethod
+    def help_rows(cls, indent: int = 0) -> list[tuple[str, str]]:
+        rows, pad = [], "  " * indent
+        for name, info in cls.model_fields.items():
+            parser = cls.return_field_type(info)
+            if isinstance(parser, type):  # nested model
+                rows += [(f"{pad}{name}:", ""), *parser.help_rows(indent + 1)]
+                continue
+            description = f"  {info.description}" if info.description else ""
+            rows.append((f"{pad}{parser.return_help(name)}", f"{cls.type_name(info.annotation)}{description}"))
+        return rows
 
-        # Structure: dict
-        # key: name of attribute, value: list of lists: one sub_list equals one line; elements in one line joined by " "
-        pass
+    @staticmethod
+    def type_name(annotation) -> str:
+        if isinstance(annotation, type) and not get_args(annotation):
+            return annotation.__name__
+        return repr(annotation)
 
-    def print_help(self):
-        pass
+    @classmethod
+    def return_help(cls) -> list[str]:
+        rows = cls.help_rows()
+        width = max(len(usage) for usage, _ in rows)
+        return [f"{usage:<{width}}  {type_info}".rstrip() for usage, type_info in rows]
+
+    @classmethod
+    def print_help(cls):
+        print("\n".join(cls.return_help()))
 

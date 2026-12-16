@@ -2,6 +2,7 @@ from cli_parser import BaseParseModel, SingleArg, BaseArg
 from cli_parser import Positional, Flag, NotFlag, ListFlags
 from cli_parser import NotEnoughArgs, ArgumentExpected
 from typing import Annotated
+from pydantic import Field
 import pytest
 from wide_events import Settings
 
@@ -115,3 +116,32 @@ def test_positional(settings):
 def test_parse(settings):
     Base.parse_from_new_line("a b -p 8080 -d")
 
+def test_arg_help():
+    assert Positional().return_help("name") == "NAME"
+    assert SingleArg("p", "port").return_help("port") == "-p, --port PORT"
+    assert SingleArg("l", "localhost", optional=True, default="127.0.0.1").return_help("host") \
+        == "[-l, --localhost HOST] (default: '127.0.0.1')"
+    assert Flag("d", "debug", optional=True).return_help("debug") == "[-d, --debug] (default: False)"
+    assert ListFlags("m", "mode", possible_args=("a", "b")).return_help("mode") == "-m, --mode {a|b}"
+
+class HelpConnection(BaseParseModel):
+    host: Annotated[str, SingleArg("l", "localhost", optional=True, default="127.0.0.1")]
+    port: Annotated[int, SingleArg("p", "port"), Field(description="port to connect to")]
+
+class HelpBase(BaseParseModel):
+    name: Annotated[str, Positional()]
+    connection: HelpConnection
+    mode: Annotated[str | None, ListFlags("m", "mode", possible_args=("a", "b"), optional=True)]
+
+def test_model_help():
+    assert HelpBase.return_help() == [
+        "NAME                                             str",
+        "connection:",
+        "  [-l, --localhost HOST] (default: '127.0.0.1')  str",
+        "  -p, --port PORT                                int  port to connect to",
+        "[-m, --mode {a|b}] (default: None)               str | None",
+    ]
+
+def test_print_help(capsys):
+    HelpBase.print_help()
+    assert capsys.readouterr().out == "\n".join(HelpBase.return_help()) + "\n"

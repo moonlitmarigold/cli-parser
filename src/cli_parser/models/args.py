@@ -39,6 +39,15 @@ class SingleArg(BaseArg):
         else:
             return self.default, pointer
 
+    def value_help(self, name: str) -> str:
+        return f" {name.upper()}"
+
+    def return_help(self, name: str) -> str:
+        usage = f"-{self.short}, --{self.long}{self.value_help(name)}"
+        if self.optional:
+            return f"[{usage}] (default: {self.default!r})"
+        return usage
+
 @dataclass(frozen=True)
 class Flag(SingleArg):
 
@@ -49,6 +58,9 @@ class Flag(SingleArg):
         is_match, pointer = self.is_match(commands, pointer)
 
         return (True, pointer) if is_match else (self.default, pointer)
+
+    def value_help(self, name: str) -> str:
+        return ""
 
 @dataclass(frozen=True)
 class NotFlag(Flag):
@@ -67,6 +79,9 @@ class Positional(BaseArg):
         # TODO: Add optional parameter
         return self.get_next_or_error(commands, pointer)
 
+    def return_help(self, name: str) -> str:
+        return name.upper()
+
 @dataclass(frozen=True)
 class ListFlags(SingleArg):
 
@@ -78,3 +93,6 @@ class ListFlags(SingleArg):
         if inst in (self.default, *self.possible_args):
             return inst, pointer
         return self.default, pointer
+
+    def value_help(self, name: str) -> str:
+        return " {" + "|".join(self.possible_args) + "}"
