@@ -11,7 +11,7 @@ class SingleArg(BaseArg):
     long:str
 
     optional:bool = False
-    _default:Any = None
+    default:Any = None
 
     @log_event
     def is_match(self, commands: list, pointer: int = 0):
@@ -30,16 +30,33 @@ class SingleArg(BaseArg):
 
     @log_event
     def parse_from_command(self, commands: list, pointer: int = 0):
-        pass
+        # get the is_match expression -> raise if the argument is not there
+        is_match, pointer = self.is_match(commands, pointer)
+
+        if is_match:
+            arg, pointer = self.get_next_or_error(commands, pointer)
+            return arg, pointer
+        else:
+            return self.default, pointer
 
 @dataclass(frozen=True)
 class Flag(SingleArg):
 
-    _default = False
+    default:Any = False
 
     @log_event
     def parse_from_command(self, commands: list, pointer: int = 0):
-        pass
+        is_match, pointer = self.is_match(commands, pointer)
+
+        return (True, pointer) if is_match else (self.default, pointer)
+
+@dataclass(frozen=True)
+class NotFlag(Flag):
+
+    @log_event
+    def parse_from_command(self, commands: list, pointer: int = 0):
+        flag, pointer = super().parse_from_command(commands, pointer)
+        return not flag, pointer
 
 
 @dataclass(frozen=True)
@@ -49,3 +66,15 @@ class Positional(BaseArg):
     def parse_from_command(self, commands: list, pointer: int = 0):
         # TODO: Add optional parameter
         return self.get_next_or_error(commands, pointer)
+
+@dataclass(frozen=True)
+class ListFlags(SingleArg):
+
+    possible_args:tuple = ()
+
+    @log_event
+    def parse_from_command(self, commands: list, pointer: int = 0):
+        inst, pointer = super().parse_from_command(commands, pointer)
+        if inst in (self.default, *self.possible_args):
+            return inst, pointer
+        return self.default, pointer
