@@ -24,6 +24,9 @@ class BaseArg:
     def parse_from_command(self, commands: list, pointer: int = 0):
         raise NotImplementedError()
 
+    def return_help(self):
+        pass
+
 
 class BaseParseModel(BaseModel):
 
@@ -67,6 +70,16 @@ class BaseParseModel(BaseModel):
         else:
             return next(m for m in info.metadata if hasattr(m, "parse_from_command"))
 
-    def on_parse(self):
+    def return_help(self):
+        # For each argument:
+        # 1. expected type
+        # 2, Parse:
+        #   1. Again a base model with args; 2. Another Base Arg with the properties in one line
+
+        # Structure: dict
+        # key: name of attribute, value: list of lists: one sub_list equals one line; elements in one line joined by " "
+        pass
+
+    def print_help(self):
         pass
 
