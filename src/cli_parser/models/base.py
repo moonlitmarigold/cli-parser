@@ -54,6 +54,9 @@ class AnyArgs(BaseArg):
             return new_pointer
         return pointer
 
+    def return_help(self, name: str) -> str:
+        return f"[{name.upper()} ...]"
+
 
 class BaseParseModel(BaseModel):
 

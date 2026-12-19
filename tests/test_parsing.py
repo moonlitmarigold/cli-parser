@@ -185,6 +185,13 @@ def test_arg_help():
         == "[-l, --localhost HOST] (default: '127.0.0.1')"
     assert Flag("d", "debug", optional=True).return_help("debug") == "[-d, --debug] (default: False)"
     assert ListFlags("m", "mode", possible_args=("a", "b")).return_help("mode") == "-m, --mode {a|b}"
+    assert AnyArgs().return_help("rest") == "[REST ...]"
+
+def test_any_args_model_help():
+    assert AnyTestCase.return_help() == [
+        "[ANY ...]        NoneType",
+        "-t, --test TEST  str",
+    ]
 
 class HelpConnection(BaseParseModel):
     host: Annotated[str, SingleArg("l", "localhost", optional=True, default="127.0.0.1")]
