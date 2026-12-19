@@ -215,6 +215,19 @@ def test_unknown_args():
     with pytest.raises(UnknownArgs):
         Name.parse_from_command(["a", "b", "c"])
 
+def test_error_messages():
+    with pytest.raises(NotEnoughArgs, match=r"^Expected another word at position 2, but the command ends: a b >><<$"):
+        BaseArg.get_next_or_error(["a", "b"], 2)
+
+    with pytest.raises(ArgumentExpected, match=r"^Expected the flag -p/--port at position 1, got 'b': a >>b<< c$"):
+        SingleArg("p", "port").is_match(["a", "b", "c"], 1)
+
+    with pytest.raises(ArgumentExpected, match=r"got the end of the command: a >><<$"):
+        SingleArg("p", "port").is_match(["a"], 1)
+
+    with pytest.raises(UnknownArgs, match=r"^Unknown args from position 2 on: 'c': a b >>c<<$") as error:
+        Name.parse_from_command(["a", "b", "c"])
+    assert (error.value.commands, error.value.pointer) == (["a", "b", "c"], 2)
 
 def test_print_help(capsys):
     HelpBase.print_help()

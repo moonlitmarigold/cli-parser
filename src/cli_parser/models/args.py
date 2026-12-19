@@ -26,7 +26,7 @@ class SingleArg(BaseArg):
         LogEvent.set(optional=self.optional)
         if self.optional or safe:
             return False, pointer
-        raise ArgumentExpected(commands, pointer)
+        raise ArgumentExpected(commands, pointer, f"-{self.short}/--{self.long}")
 
     @log_event
     def parse_from_command(self, commands: list, pointer: int = 0):
