@@ -1,5 +1,5 @@
 from cli_parser import BaseParseModel, SingleArg, BaseArg
-from cli_parser import Positional, Flag, NotFlag, ListFlags
+from cli_parser import Positional, Flag, NotFlag, ListFlags, AnyArgs
 from cli_parser import NotEnoughArgs, ArgumentExpected, UnknownArgs
 from typing import Annotated
 from pydantic import Field
@@ -113,8 +113,70 @@ def test_positional(settings):
     assert isinstance(t.single, str)
     assert t.single == "a"
 
+class AnyTestCase(BaseParseModel):
+
+    any:Annotated[None, AnyArgs()]
+    test:Annotated[str, SingleArg("t", "test")]
+
+class AnyTestCase2(BaseParseModel):
+
+    any:Annotated[None, AnyArgs()]
+
+class AnyTestCase3(BaseParseModel):
+
+    any:Annotated[None, AnyArgs()]
+    test:Annotated[str, SingleArg("t", "test")]
+
+class AnyTestCase4(BaseParseModel):
+
+    any1:Annotated[None, AnyArgs()]
+    any2:Annotated[None, AnyArgs()]
+    any3: Annotated[None, AnyArgs()]
+    value: Annotated[None, AnyTestCase2]
+
+class AnyTestCase5(BaseParseModel):
+
+    any: Annotated[None, AnyArgs()]
+    inner: Annotated[None, AnyTestCase]
+
+def test_any_arg():
+    flags = ["a", "b", "c", "-t", "best"]
+    nxt = SingleArg("t", "test")
+    non = SingleArg("r", "test")
+
+    assert AnyArgs().parse_from_command(flags, 0, nxt) == 3
+    assert nxt.parse_from_command(flags, 3)[0] == "best"
+
+    assert AnyArgs().parse_from_command(flags, 0, non) == 0
+    assert AnyArgs().parse_from_command(flags, 0, Positional()) == 0
+
+    assert AnyArgs().parse_from_command(flags, 0, None) == 0
+
+def test_first_arg():
+    # skips the AnyArgs field and lands on the SingleArg
+    assert AnyTestCase.first_arg() == SingleArg("t", "test")
+    # nothing but AnyArgs
+    assert AnyTestCase2.first_arg() is None
+    # three AnyArgs, then a nested model that holds only AnyArgs
+    assert AnyTestCase4.first_arg() is None
+    # the first real arg sits inside a nested model
+    assert AnyTestCase5.first_arg() == SingleArg("t", "test")
+
+
 def test_parse(settings):
     Base.parse_from_new_line("a b -p 8080 -d")
+
+    # base parser models as arguments
+    a = AnyTestCase.parse_from_new_line("a b c d e -t test")
+    assert a.test == "test"
+
+    # double any args
+    a = AnyTestCase5.parse_from_new_line("a b c d e -t test")
+    assert a.inner.test == "test"
+
+    # only any args
+    with pytest.raises(UnknownArgs):
+        AnyTestCase4.parse_from_new_line("a b c d e -t test")
 
 def test_arg_help():
     assert Positional().return_help("name") == "NAME"

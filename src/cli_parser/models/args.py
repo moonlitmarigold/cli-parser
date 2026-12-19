@@ -14,7 +14,7 @@ class SingleArg(BaseArg):
     default:Any = None
 
     @log_event
-    def is_match(self, commands: list, pointer: int = 0):
+    def is_match(self, commands: list, pointer: int = 0, safe:bool=False):
         _next, new_pointer = self.get_next_command(commands, pointer)
 
         LogEvent.set(arg_matching={"arg_flag":_next, "short":self.short, "long":self.long}) # Mark the arg
@@ -24,7 +24,7 @@ class SingleArg(BaseArg):
             return True, new_pointer
 
         LogEvent.set(optional=self.optional)
-        if self.optional:
+        if self.optional or safe:
             return False, pointer
         raise ArgumentExpected(commands, pointer)
 

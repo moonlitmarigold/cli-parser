@@ -3,6 +3,7 @@ from pydantic import BaseModel
 from typing import ClassVar, get_args
 from wide_events import log_event, LogContext
 from .errors import NotEnoughArgs, UnknownArgs
+from copy import copy
 
 @dataclass(frozen=True)
 class BaseArg:
@@ -26,6 +27,32 @@ class BaseArg:
 
     def return_help(self, name: str) -> str:
         raise NotImplementedError()
+
+@dataclass(frozen=True)
+class AnyArgs(BaseArg):
+
+    @staticmethod
+    def is_any_args(parser):
+        return isinstance(parser, AnyArgs)
+
+    @log_event
+    def parse_from_command(self, commands: list, pointer: int = 0, nxt:BaseArg = None):
+        if nxt is None:
+            return pointer
+
+        is_match_parser = hasattr(nxt, "is_match")
+
+        if is_match_parser:
+            match = getattr(nxt, "is_match")
+            new_pointer = copy(pointer)
+
+            while not match(commands, new_pointer, True)[0]:
+                new_pointer += 1
+                LogContext.set(match=[(not match(commands, new_pointer, True)[0], new_pointer)], append_lists=True)
+                if new_pointer >= len(commands):
+                    return pointer
+            return new_pointer
+        return pointer
 
 
 class BaseParseModel(BaseModel):
@@ -52,11 +79,17 @@ class BaseParseModel(BaseModel):
         LogContext.set(pointer=pointer)
 
         _kwargs = {}
-        for name, info in cls.model_fields.items():
+        items = list(cls.model_fields.values())
+        for i, (name, info) in enumerate(cls.model_fields.items()):
 
             parser = cls.return_field_type(info)
             if cls.is_base_model(parser):
                 instance, pointer = parser.parse_from_command(commands, pointer, False)
+            elif AnyArgs.is_any_args(parser):
+                nxt = cls.return_field_type(items[i + 1]) if i + 1 < len(items) else None
+                if nxt and cls.is_base_model(nxt):
+                    nxt = nxt.first_arg()
+                instance, pointer = None, parser.parse_from_command(commands, pointer, nxt)
             else:
                 instance, pointer = parser.parse_from_command(commands, pointer,)
 
@@ -106,4 +139,13 @@ class BaseParseModel(BaseModel):
     def print_help(cls):
         print("\n".join(cls.return_help()))
 
+    @classmethod
+    def first_arg(cls):
+        for info in cls.model_fields.values():
+            parser = cls.return_field_type(info)
+            if cls.is_base_model(parser):
+                parser = parser.first_arg()  # None if the nested model holds only AnyArgs
+            if parser is not None and not AnyArgs.is_any_args(parser):
+                return parser
+        return None
 
