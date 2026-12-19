@@ -1,6 +1,6 @@
 from cli_parser import BaseParseModel, SingleArg, BaseArg
 from cli_parser import Positional, Flag, NotFlag, ListFlags
-from cli_parser import NotEnoughArgs, ArgumentExpected
+from cli_parser import NotEnoughArgs, ArgumentExpected, UnknownArgs
 from typing import Annotated
 from pydantic import Field
 import pytest
@@ -141,6 +141,11 @@ def test_model_help():
         "  -p, --port PORT                                int  port to connect to",
         "[-m, --mode {a|b}] (default: None)               str | None",
     ]
+
+def test_unknown_args():
+    with pytest.raises(UnknownArgs):
+        Name.parse_from_command(["a", "b", "c"])
+
 
 def test_print_help(capsys):
     HelpBase.print_help()

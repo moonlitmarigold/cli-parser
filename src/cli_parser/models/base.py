@@ -2,7 +2,7 @@ from dataclasses import dataclass, fields
 from pydantic import BaseModel
 from typing import ClassVar, get_args
 from wide_events import log_event, LogContext
-from .errors import NotEnoughArgs
+from .errors import NotEnoughArgs, UnknownArgs
 
 @dataclass(frozen=True)
 class BaseArg:
@@ -46,7 +46,7 @@ class BaseParseModel(BaseModel):
 
     @classmethod
     @log_event
-    def parse_from_command(cls, commands:list, pointer:int=0):
+    def parse_from_command(cls, commands:list, pointer:int=0, root:bool=True):
 
         LogContext.set(commands=cls.return_cur_commands(commands, pointer))
         LogContext.set(pointer=pointer)
@@ -55,12 +55,20 @@ class BaseParseModel(BaseModel):
         for name, info in cls.model_fields.items():
 
             parser = cls.return_field_type(info)
-            instance, pointer = parser.parse_from_command(commands, pointer)
-            # TODO: Add Error for too high pointer: Not enough args
-            # TODO: Add Error for too low args: Too many args
+            if cls.is_base_model(parser):
+                instance, pointer = parser.parse_from_command(commands, pointer, False)
+            else:
+                instance, pointer = parser.parse_from_command(commands, pointer,)
 
             _kwargs[name] = instance
+
+        if root and pointer < len(commands):
+            raise UnknownArgs(commands, pointer)
         return cls.model_validate(_kwargs), pointer
+
+    @staticmethod
+    def is_base_model(parser):
+        return isinstance(parser, type) and issubclass(parser, BaseParseModel)
 
     @staticmethod
     def return_field_type(info):
@@ -97,4 +105,5 @@ class BaseParseModel(BaseModel):
     @classmethod
     def print_help(cls):
         print("\n".join(cls.return_help()))
+
 
