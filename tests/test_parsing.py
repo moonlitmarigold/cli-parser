@@ -232,3 +232,12 @@ def test_error_messages():
 def test_print_help(capsys):
     HelpBase.print_help()
     assert capsys.readouterr().out == "\n".join(HelpBase.return_help()) + "\n"
+
+class EmptyTestCase(BaseParseModel):
+    debug:Annotated[bool, SingleArg("d", "debug", optional=True, default=False)]
+
+def test_empty_command():
+    optional = SingleArg("d", "debug", optional=True)
+
+    assert optional.parse_from_command([], 0)
+    assert EmptyTestCase.parse_from_command([], 0)
