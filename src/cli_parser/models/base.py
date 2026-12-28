@@ -4,6 +4,7 @@ from dataclasses import dataclass, fields
 from pydantic import BaseModel
 from typing import ClassVar, get_args
 from wide_events import log_event, LogContext
+from wide_events.debug import debug
 from .errors import NotEnoughArgs, UnknownArgs
 from copy import copy
 
