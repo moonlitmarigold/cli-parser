@@ -111,3 +111,7 @@ uv run pytest                                                # run the tests
 uv run --group docs pdoc -d google cli_parser                # preview the docs with live reload
 uv run --group docs pdoc -d google -o site cli_parser        # build the docs into site/
 ```
+
+## License
+
+GPL-3.0, see [LICENSE](LICENSE).
