@@ -1,7 +1,7 @@
 [project]
 name = "cli-parser"
 version = "0.1.0"
-description = "Add your description here"
+description = "Command line arguments parsed into pydantic models"
 authors = [
     { name = "moonlitmarigold", email = "moonlitmarigold12@gmail.com" }
 ]
@@ -11,6 +11,24 @@ dependencies = [
     "wide-events>=0.1.0",
 ]
 
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "ruff>=0.16.9",
+    # the tests print events, which needs the console handlers
+    "wide-events[log]>=0.1.0",
+]
+
+[tool.uv.sources]
+wide-events = { git = "https://github.com/moonlitmarigold/wide-events" }
+
 [build-system]
 requires = ["uv_build>=0.12.5,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--import-mode=importlib"]
+
+[tool.ruff]
+line-length = 120
