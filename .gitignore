@@ -168,7 +168,7 @@ venv.bak/
 # Rope project settings
 .ropeproject
 
-# mkdocs/Zensical documentation
+# Generated pdoc documentation
 /site
 
 # IDE

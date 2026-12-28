@@ -2,6 +2,7 @@
 name = "cli-parser"
 version = "0.1.0"
 description = "Command line arguments parsed into pydantic models"
+readme = "README.md"
 authors = [
     { name = "moonlitmarigold", email = "moonlitmarigold12@gmail.com" }
 ]
@@ -17,6 +18,9 @@ dev = [
     "ruff>=0.16.9",
     # the tests print events, which needs the console handlers
     "wide-events[log]>=0.1.0",
+]
+docs = [
+    "pdoc>=16.0.0",
 ]
 
 [tool.uv.sources]
